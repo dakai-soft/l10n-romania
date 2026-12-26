@@ -47,7 +47,8 @@ class ProductProduct(models.Model):
 
     def _l10n_ro_fifo_value_by_location(self, at_date=None):
         """FIFO value of the product in every valued internal location,
-        summed. The locations are the ones a done move brought it to."""
+        summed. The locations are the ones a done move brought it to; the
+        lines of a receipt can land in others than its header's."""
         self.ensure_one()
         valued = self._with_valuation_context()
         domain = [
@@ -57,14 +58,10 @@ class ProductProduct(models.Model):
         ]
         if at_date:
             domain.append(("date", "<=", at_date))
+        moves = self.env["stock.move"].sudo().search(domain)
         locations = (
-            self.env["stock.move"]
-            .sudo()
-            .search(domain)
-            .location_dest_id.filtered(
-                lambda loc: loc.id in valued.env.context["location"]
-            )
-        )
+            moves.location_dest_id | moves.move_line_ids.location_dest_id
+        ).filtered(lambda loc: loc.id in valued.env.context["location"])
         total = 0.0
         for location in locations:
             qty = (
