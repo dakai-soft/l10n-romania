@@ -489,6 +489,20 @@ class TestDVI(TestROStockCommon):
         self.assertEqual(dvi.journal_id.type, "general")
         self.assertTrue(dvi.customs_duty_account_id)
 
+    def test_dvi_accounts_of_its_company(self):
+        """Recomputed from another company (e.g. at module update), a DVI keeps the
+        accounts of its own company."""
+        dvi = self.env["l10n.ro.account.dvi"].create(
+            {"name": "DVI companie", "tax_id": self.tax_id[:1].id}
+        )
+        accounts = dvi.customs_duty_account_id, dvi.customs_commission_account_id
+        self.assertTrue(all(accounts))
+        other = self.env["res.company"].create({"name": "Other company"})
+        dvi.sudo().with_company(other)._compute_customs_accounts()
+        self.assertEqual(
+            (dvi.customs_duty_account_id, dvi.customs_commission_account_id), accounts
+        )
+
     def test_dvi_customs_currency_rate(self):
         """Base and VAT of a foreign invoice use the customs rate of the DVI."""
         eur = self.env.ref("base.EUR")

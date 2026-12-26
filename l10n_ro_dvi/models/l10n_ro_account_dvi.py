@@ -246,8 +246,11 @@ class AccountInvoiceDVI(models.Model):
                 dvi.customs_vat_account_id = account
                 dvi.customs_commission_account_id = account
                 continue
-            duty = dvi.customs_duty_product_id.product_tmpl_id
-            commission = dvi.customs_commission_product_id.product_tmpl_id
+            company = dvi.company_id
+            duty = dvi.customs_duty_product_id.product_tmpl_id.with_company(company)
+            commission = dvi.customs_commission_product_id.product_tmpl_id.with_company(
+                company
+            )
             duty_account = duty.get_product_accounts()["expense"] if duty else False
             dvi.customs_duty_account_id = duty_account
             dvi.customs_vat_account_id = duty_account
