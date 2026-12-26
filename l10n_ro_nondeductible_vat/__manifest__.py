@@ -6,7 +6,7 @@
     "category": "Localization",
     "summary": "Romania - Nondeductible VAT",
     "license": "AGPL-3",
-    "version": "19.0.0.6.1",
+    "version": "19.0.0.8.1",
     "data": [
         "views/account_account_view.xml",
         "views/account_move_view.xml",

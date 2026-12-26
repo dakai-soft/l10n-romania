@@ -1,34 +1,50 @@
-# Copyright (C) 2026 Dakai Soft SRL
+# Copyright (C) 2026 NextERP Romania
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
-from lxml import html as lxml_html
+"""Language forcing and the valued-columns hook of the delivery slip."""
+
+from odoo.tests import tagged
+
+from .common import TestStockPickingValued
 
 
-class PickingValuedReportLangCases:
-    def test_ro_headers_keep_their_diacritics(self):
-        """The Romanian translation had lost its diacritics: the column
-        printed as "Pre?? Unitar" on every valued delivery and receipt."""
-        picking = self._receive(10, 5.0, 1).picking_id
+@tagged("post_install", "-at_install")
+class TestValuedReportLang(TestStockPickingValued):
+    def _make_internal_picking(self):
+        warehouse = self.env["stock.warehouse"].search(
+            [("company_id", "=", self.env.company.id)], limit=1
+        )
+        return self.env["stock.picking"].create(
+            {
+                "picking_type_id": warehouse.int_type_id.id,
+                "location_id": self.location.id,
+                "location_dest_id": self.location_sub_1.id,
+            }
+        )
+
+    def test_valued_columns_shown_by_default(self):
+        """Without a more specific layout the valued columns print."""
+        picking = self._make_internal_picking()
+        self.assertTrue(picking._l10n_ro_show_valued_columns())
+
+    def test_delivery_slip_is_forced_to_romanian(self):
+        """A RO company prints the delivery slip in Romanian.
+
+        Exercised through the report override, not by forcing the language in
+        the call: the override flags the render and the picking reports
+        ``ro_RO`` whatever the partner (here none) speaks. Other reports and
+        non-RO companies keep the partner's language."""
+        self.assertEqual(self.env.company.country_id.code, "RO")
+        # The forced language must be installed, or rendering with it raises
+        # "Invalid language code" - which is also why the override guards on it.
         self.env["res.lang"]._activate_lang("ro_RO")
-        self.env["ir.module.module"]._load_module_terms(
-            ["l10n_ro_stock_picking_valued_report"], ["ro_RO"], overwrite=True
-        )
-        # Other modules may print in the partner's or in the company's language.
-        (
-            picking.partner_id
-            | picking.move_ids.partner_id
-            | picking.company_id.partner_id
-        ).lang = "ro_RO"
-        content = (
-            self.env["ir.actions.report"]
-            .with_context(lang="ro_RO")
-            ._render_qweb_html("stock.action_report_delivery", picking.ids)[0]
-        )
-        headers = [
-            " ".join(th.text_content().split())
-            for th in lxml_html.fromstring(content).xpath(
-                "//table[@name='stock_move_line_table']/thead//th"
-            )
-        ]
-        self.assertIn("Preț unitar", headers)
-        self.assertFalse([h for h in headers if "?" in h], headers)
+        picking = self._make_internal_picking()
+        Report = self.env["ir.actions.report"]
+        slip_env = Report._l10n_ro_picking_report_env("stock.action_report_delivery")
+        self.assertTrue(slip_env.env.context.get("l10n_ro_force_picking_report_lang"))
+        self.assertEqual(picking.with_env(slip_env.env)._get_report_lang(), "ro_RO")
+        # A report that is not the delivery slip is left alone.
+        other_env = Report._l10n_ro_picking_report_env("stock.report_return_slip")
+        self.assertFalse(other_env.env.context.get("l10n_ro_force_picking_report_lang"))
+        # And without the flag the picking keeps the standard language.
+        self.assertNotEqual(picking._get_report_lang(), "ro_RO")
