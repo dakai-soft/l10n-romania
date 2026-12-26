@@ -19,13 +19,16 @@ class ResCompany(models.Model):
         self.ensure_one()
         customs_duty_product = self.l10n_ro_property_customs_duty_product_id
         if not customs_duty_product:
-            account = self.env["account.account"].search(
+            accounts = self.env["account.account"].search(
                 [
                     ("code", "=like", "446%"),
                     ("company_ids", "in", [self.id]),
-                ],
-                limit=1,
+                ]
             )
+            # 4462 is due within one year; 4461 is the long-term account
+            account = (
+                accounts.filtered_domain([("code", "=like", "4462%")]) or accounts
+            )[:1]
 
             customs_duty_product = self.env["product.product"].create(
                 {

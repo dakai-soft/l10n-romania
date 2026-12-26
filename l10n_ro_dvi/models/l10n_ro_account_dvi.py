@@ -8,6 +8,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools.misc import formatLang
 
 _logger = logging.getLogger(__name__)
 
@@ -351,7 +352,11 @@ class AccountInvoiceDVI(models.Model):
         "line_ids.base_amount",
         "line_ids.vat_amount",
     )
+    @api.depends_context("lang")
     def _compute_hs_code_summary(self):
+        def number(value):
+            return formatLang(self.env, value, digits=2)
+
         for dvi in self:
             groups = {}
             for line in dvi.line_ids:
@@ -363,20 +368,15 @@ class AccountInvoiceDVI(models.Model):
             if not groups:
                 dvi.hs_code_summary = False
                 continue
-            cur = dvi.currency_id
-
-            def money(value, cur=cur):
-                return f"{cur.round(value):,.2f}"
-
             cell = Markup("<td class='text-end'>%s</td>")
             rows = Markup("").join(
                 Markup("<tr><td>%s</td>%s%s%s%s</tr>")
                 % (
                     code or dvi.env._("(no NC code)"),
                     cell % count,
-                    cell % f"{qty:,.2f}",
-                    cell % money(base),
-                    cell % money(vat),
+                    cell % number(qty),
+                    cell % number(base),
+                    cell % number(vat),
                 )
                 for code, (qty, base, vat, count) in sorted(groups.items())
             )
@@ -396,9 +396,9 @@ class AccountInvoiceDVI(models.Model):
                 rows,
                 dvi.env._("Total"),
                 cell % total[3],
-                cell % f"{total[0]:,.2f}",
-                cell % money(total[1]),
-                cell % money(total[2]),
+                cell % number(total[0]),
+                cell % number(total[1]),
+                cell % number(total[2]),
             )
 
     @api.depends(

@@ -4,6 +4,7 @@
 
 from odoo.exceptions import ValidationError
 from odoo.tests import Form, tagged
+from odoo.tools.misc import formatLang
 
 from odoo.addons.l10n_ro_stock_account.tests.common import TestROStockCommon
 
@@ -426,8 +427,10 @@ class TestDVI(TestROStockCommon):
         company = self.env.company
         duty_product = company._l10n_ro_get_or_create_custom_duty_product()
         commission_product = company._l10n_ro_get_or_create_customs_commission_product()
-        # The products are created with the first 446x / 447x account.
-        self.assertTrue(duty_product.property_account_expense_id.code.startswith("446"))
+        # The products are created with the 4462 (due within one year) / 447x account.
+        self.assertTrue(
+            duty_product.property_account_expense_id.code.startswith("4462")
+        )
         self.assertTrue(
             commission_product.property_account_expense_id.code.startswith("447")
         )
@@ -619,3 +622,7 @@ class TestDVI(TestROStockCommon):
             line.line_qty = line.qty
         self.assertIn("22030001", dvi.hs_code_summary)
         self.assertNotIn("(no NC code)", dvi.hs_code_summary)
+        # The amounts are written in the format of the user's language.
+        self.env["res.lang"]._activate_lang("ro_RO")
+        dvi = dvi.with_context(lang="ro_RO")
+        self.assertIn(formatLang(dvi.env, dvi.invoice_base_value), dvi.hs_code_summary)
