@@ -96,21 +96,30 @@
         id="document_tax_totals_company_currency_template"
         inherit_id="account.document_tax_totals_company_currency_template"
     >
+        <!-- Heading above the table: a paragraph inside a table is not valid HTML,
+             and the rate made the first column of the amounts too narrow. -->
+        <xpath expr="//table[hasclass('o_total_table')]" position="before">
+            <div
+                t-if="o.company_id.country_id.code == 'RO'"
+                name="l10n_ro_company_currency_heading"
+                class="mb-1"
+            >
+                <strong>Amounts in <span t-field="o.company_currency_id" /></strong>
+                <div t-if="o.invoice_currency_rate" class="text-muted text-nowrap">
+                    Exchange Rate: 1 <span t-field="o.currency_id" /> =
+                    <span
+                        t-out="1 / o.invoice_currency_rate"
+                        t-options='{"widget": "float", "precision": 4}'
+                    />
+                    <span t-field="o.company_currency_id" />
+                </div>
+            </div>
+        </xpath>
         <xpath
             expr="//p[hasclass('tax_computation_company_currency')]"
-            position="after"
+            position="attributes"
         >
-            <tr t-if="o.company_id.country_id.code == 'RO'">
-                <td>Exchange Rate</td>
-                <td class="text-end">
-                    1 <span t-out="o.currency_id.symbol" /> =
-                    <span
-                    t-out="o.invoice_currency_rate"
-                    t-options='{"widget": "float", "precision": 5}'
-                />
-                    <span t-out="o.company_id.currency_id.symbol" />
-                </td>
-            </tr>
+            <attribute name="t-if">o.company_id.country_id.code != 'RO'</attribute>
         </xpath>
     </template>
 </odoo>

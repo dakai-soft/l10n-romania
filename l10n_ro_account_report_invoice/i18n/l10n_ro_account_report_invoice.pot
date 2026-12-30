@@ -164,7 +164,12 @@ msgstr ""
 
 #. module: l10n_ro_account_report_invoice
 #: model_terms:ir.ui.view,arch_db:l10n_ro_account_report_invoice.document_tax_totals_company_currency_template
-msgid "Exchange Rate"
+msgid "Amounts in"
+msgstr ""
+
+#. module: l10n_ro_account_report_invoice
+#: model_terms:ir.ui.view,arch_db:l10n_ro_account_report_invoice.document_tax_totals_company_currency_template
+msgid "Exchange Rate: 1"
 msgstr ""
 
 #. module: l10n_ro_account_report_invoice
