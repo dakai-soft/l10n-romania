@@ -1,6 +1,7 @@
 # Copyright (C) 2022 NextERP Romania
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 import logging
+from collections import defaultdict
 
 from odoo import api, fields, models
 
@@ -58,24 +59,44 @@ class StockMoveLine(models.Model):
             agg_move_lines[aggregated_move_line]["l10n_ro_price_subtotal"] = 0
             agg_move_lines[aggregated_move_line]["l10n_ro_price_tax"] = 0
             agg_move_lines[aggregated_move_line]["l10n_ro_price_total"] = 0
+        lines_by_key = defaultdict(self.browse)
         for move_line in self:
             aggregated_properties = move_line._get_aggregated_properties(
                 move_line=move_line
             )
             line_key = aggregated_properties["line_key"]
             agg_line = agg_move_lines[line_key]
+            lines_by_key[line_key] |= move_line
             agg_line["l10n_ro_currency_id"] = move_line.l10n_ro_currency_id.id
-            agg_line["l10n_ro_price_unit"] += move_line.l10n_ro_price_unit
             agg_line["l10n_ro_additional_charges"] += (
                 move_line.l10n_ro_additional_charges
             )
             agg_line["l10n_ro_price_subtotal"] += move_line.l10n_ro_price_subtotal
             agg_line["l10n_ro_price_tax"] += move_line.l10n_ro_price_tax
             agg_line["l10n_ro_price_total"] += move_line.l10n_ro_price_total
+        for line_key, move_lines in lines_by_key.items():
+            agg_move_lines[line_key]["l10n_ro_price_unit"] = (
+                move_lines._get_l10n_ro_average_price_unit()
+            )
         return agg_move_lines
 
+    def _get_l10n_ro_average_price_unit(self):
+        """Unit price of lines printed as one: the same goods taken from several
+        locations, lots or packages. The price is averaged, never added up."""
+        prices = self.mapped("l10n_ro_price_unit")
+        quantity = sum(line._get_move_line_quantity() for line in self)
+        if len(set(prices)) == 1 or not quantity:
+            return prices[0]
+        return (
+            sum(
+                line.l10n_ro_price_unit * line._get_move_line_quantity()
+                for line in self
+            )
+            / quantity
+        )
+
     def _get_move_line_quantity(self):
-        return self.quantity or self.reserved_qty
+        return self.quantity
 
     def _get_l10n_ro_values_from_sale_line(self):
         self.ensure_one()
