@@ -6,12 +6,14 @@ from odoo.tests import tagged
 from .common import TestStockPickingValued
 from .test_ro_stock_avg import PickingValuedAvgCases
 from .test_ro_stock_fifo import PickingValuedFifoCases
+from .test_ro_stock_locations import PickingValuedLocationsCases
 
 
 @tagged("post_install", "-at_install")
 class TestStockPickingValuedReport(
     PickingValuedAvgCases,
     PickingValuedFifoCases,
+    PickingValuedLocationsCases,
     TestStockPickingValued,
 ):
     """Every scenario that runs on the module's common setup.

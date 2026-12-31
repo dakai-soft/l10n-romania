@@ -15,8 +15,11 @@ class ResCompany(models.Model):
         "for the difference between customs duty and bill",
     )
 
+    # The products are created with sudo: the accountant who enters the first DVI has
+    # no right to create products.
     def _l10n_ro_get_or_create_custom_duty_product(self):
         self.ensure_one()
+        Product = self.env["product.product"].sudo()
         customs_duty_product = self.l10n_ro_property_customs_duty_product_id
         if not customs_duty_product:
             account = self.env["account.account"].search(
@@ -27,7 +30,7 @@ class ResCompany(models.Model):
                 limit=1,
             )
 
-            customs_duty_product = self.env["product.product"].create(
+            customs_duty_product = Product.create(
                 {
                     "name": self.env._("Custom Duty"),
                     "categ_id": self.env.ref("product.product_category_services").id,
@@ -41,10 +44,11 @@ class ResCompany(models.Model):
 
             self.sudo().l10n_ro_property_customs_duty_product_id = customs_duty_product
 
-        return customs_duty_product
+        return customs_duty_product.sudo(False)
 
     def _l10n_ro_get_or_create_customs_commission_product(self):
         self.ensure_one()
+        Product = self.env["product.product"].sudo()
         customs_commission_product = self.l10n_ro_property_customs_commission_product_id
         if not customs_commission_product:
             account = self.env["account.account"].search(
@@ -55,7 +59,7 @@ class ResCompany(models.Model):
                 limit=1,
             )
 
-            customs_commission_product = self.env["product.product"].create(
+            customs_commission_product = Product.create(
                 {
                     "name": self.env._("Customs Commission"),
                     "categ_id": self.env.ref("product.product_category_services").id,
@@ -71,10 +75,11 @@ class ResCompany(models.Model):
                 customs_commission_product
             )
 
-        return customs_commission_product
+        return customs_commission_product.sudo(False)
 
     def _l10n_ro_get_or_create_vat_price_difference_product(self):
         self.ensure_one()
+        Product = self.env["product.product"].sudo()
         vat_price_diff_product = self.l10n_ro_property_vat_price_difference_product_id
         if not vat_price_diff_product:
             account = self.env["account.account"].search(
@@ -84,7 +89,7 @@ class ResCompany(models.Model):
                 ],
                 limit=1,
             )
-            vat_price_diff_product = self.env["product.product"].create(
+            vat_price_diff_product = Product.create(
                 {
                     "name": "Vat price difference",
                     "categ_id": self.env.ref("product.product_category_services").id,
@@ -99,4 +104,4 @@ class ResCompany(models.Model):
                 vat_price_diff_product
             )
 
-        return vat_price_diff_product
+        return vat_price_diff_product.sudo(False)

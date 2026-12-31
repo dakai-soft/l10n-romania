@@ -356,8 +356,9 @@ class AccountInvoiceDVI(models.Model):
 
         values = self.prepare_dvi_landed_cost_values()
         landed_cost = self.env["stock.landed.cost"].create(values)
-        action = self.env.ref("stock_landed_costs.action_stock_landed_cost")
-        action = action.read()[0]
+        action = self.env["ir.actions.act_window"]._for_xml_id(
+            "stock_landed_costs.action_stock_landed_cost"
+        )
 
         if self.vat_price_difference_product_id and self.vat_price_difference != 0:
             values_move = self.create_account_move_dvi()
@@ -390,8 +391,9 @@ class AccountInvoiceDVI(models.Model):
             line_vals["price_unit"] = -1 * line_vals["price_unit"]
         landed_cost = self.env["stock.landed.cost"].create(values)
         landed_cost.with_context(l10n_ro_revert_landed_cost=True).button_validate()
-        action = self.env.ref("stock_landed_costs.action_stock_landed_cost")
-        action = action.read()[0]
+        action = self.env["ir.actions.act_window"]._for_xml_id(
+            "stock_landed_costs.action_stock_landed_cost"
+        )
 
         action["views"] = [(False, "form")]
         action["res_id"] = landed_cost.id

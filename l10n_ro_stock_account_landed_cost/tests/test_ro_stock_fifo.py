@@ -6,6 +6,8 @@ import logging
 import os
 from contextlib import closing
 
+from odoo.tests import new_test_user
+
 _logger = logging.getLogger(__name__)
 
 
@@ -76,3 +78,28 @@ class LandedCostFifoCases:
         self.assertTrue(landed_cost.exists())
         self.assertEqual(landed_cost.vendor_bill_id, invoice)
         self.assertIn(picking, landed_cost.picking_ids)
+
+        # The warehouse worker, without access to bills and costs, prints the value.
+        landed_cost.cost_lines = [
+            (
+                0,
+                0,
+                {
+                    "product_id": self.landed_cost.id,
+                    "price_unit": 50.0,
+                    "split_method": "equal",
+                    "account_id": self.account_expense.id,
+                },
+            )
+        ]
+        landed_cost.button_validate()
+        self.assertEqual(landed_cost.state, "done")
+        worker = new_test_user(
+            self.env,
+            login="landed_cost_worker",
+            groups="stock.group_stock_user",
+            company_id=self.env.company.id,
+            company_ids=[(6, 0, self.env.company.ids)],
+        )
+        move = picking.move_ids.with_user(worker)
+        self.assertEqual(move._get_value_from_extra(1.0)["value"], 50.0)
