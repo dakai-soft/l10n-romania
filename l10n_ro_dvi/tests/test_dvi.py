@@ -3,7 +3,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html)
 
 from odoo.exceptions import ValidationError
-from odoo.tests import Form, tagged
+from odoo.tests import Form, new_test_user, tagged
 
 from odoo.addons.l10n_ro_stock_account.tests.common import TestROStockCommon
 
@@ -167,6 +167,49 @@ class TestDVI(TestROStockCommon):
         self.assertEqual(revert_lc.l10n_ro_account_dvi_id, dvi)
         self.assertEqual(revert_lc.l10n_ro_dvi_bill_ids, dvi.invoice_ids)
         self.assertEqual(lc.account_move_id.state, "cancel")
+
+    def test_dvi_accountant(self):
+        """An accountant enters the first DVI, posts, validates and reverses it.
+
+        The landed cost itself asks for the inventory administrator, as in standard."""
+        purchase = self.create_purchase(self.make_purchase()[0])
+        company = self.env.company
+        company.l10n_ro_property_customs_duty_product_id = False
+        company.l10n_ro_property_customs_commission_product_id = False
+        company.l10n_ro_property_vat_price_difference_product_id = False
+        accountant = new_test_user(
+            self.env,
+            login="dvi_accountant",
+            groups="account.group_account_user,purchase.group_purchase_user,"
+            "stock.group_stock_manager",
+            company_id=company.id,
+            company_ids=[(6, 0, company.ids)],
+        )
+        dvi = (
+            self.env["l10n.ro.account.dvi"]
+            .with_user(accountant)
+            .create(
+                {
+                    "name": "DVI accountant",
+                    "tax_id": self._l10n_ro_tax().id,
+                    "journal_id": self.journal_id.id,
+                    "customs_duty_value": 100,
+                    "customs_commission_value": 50,
+                    "invoice_ids": [(6, 0, purchase.invoice_ids.ids)],
+                }
+            )
+        )
+        self.assertTrue(dvi.customs_duty_product_id)
+        self.assertTrue(dvi.customs_commission_product_id)
+        action = dvi.button_post()
+        self.assertEqual(dvi.state, "posted")
+        self.assertEqual(action["res_id"], dvi.landed_cost_ids.id)
+        self.assertEqual(action["views"], [(False, "form")])
+        dvi.landed_cost_ids.button_validate()
+        self.assertEqual(dvi.landed_cost_ids.state, "done")
+        action = dvi.button_reverse()
+        self.assertEqual(dvi.state, "reversed")
+        self.assertIn(action["res_id"], dvi.landed_cost_ids.ids)
 
     def _l10n_ro_tax(self):
         """The tax of this company, when the fixture carries more than one."""

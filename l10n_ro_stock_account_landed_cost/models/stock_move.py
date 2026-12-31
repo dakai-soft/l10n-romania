@@ -18,6 +18,10 @@ class StockMove(models.Model):
 
     def _get_value_from_extra(self, quantity):
         self.ensure_one()
+        if not self.env.su:
+            # The value of a move is also read by users without access to landed costs
+            # and bills, e.g. the warehouse worker who prints the reception note.
+            return self.sudo()._get_value_from_extra(quantity)
         at_date = self._l10n_ro_valuation_date()
         accounting_data = super()._get_value_from_extra(quantity)
         # Add landed costs value
